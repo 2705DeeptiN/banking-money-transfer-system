@@ -82,6 +82,16 @@ test('keyboard navigation, pagination and a cross-user debit', async ({ page, re
   await page.keyboard.press('Enter')
   await expect(page.getByText('Payment 10', { exact: true })).toBeVisible()
   await expect(page.getByText('Debit', { exact: true })).toHaveCount(10)
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 620 })
+    await page.keyboard.press('End')
+    const last = page.locator('.activityRow').last()
+    await expect(last).toBeInViewport({ ratio: 1 })
+    const row = await last.boundingBox()
+    const nav = await page.getByRole('navigation').boundingBox()
+    expect(row.y + row.height).toBeLessThanOrEqual(nav.y)
+    await last.click({ trial: true })
+  }
   await page.getByRole('button', { name: 'Next' }).press('Enter')
   await expect(page.getByText('Opening balance')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Next' })).toBeDisabled()

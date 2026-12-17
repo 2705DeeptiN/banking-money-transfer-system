@@ -614,15 +614,15 @@ dd {
     right: 15%;
   }
   .wrap {
-    padding: 28px 24px 110px;
+    padding: 28px 24px calc(110px + env(safe-area-inset-bottom, 0px));
   }
   html {
-    scroll-padding-bottom: 90px;
+    scroll-padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px));
   }
 }
 @media (max-width: 680px) {
   .wrap {
-    padding: 24px 16px 115px;
+    padding: 24px 16px calc(115px + env(safe-area-inset-bottom, 0px));
   }
   .heading {
     gap: 8px;
