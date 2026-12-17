@@ -1,0 +1,11 @@
+**/.env*
+**/.git
+**/target
+**/dist
+**/node_modules
+**/*.log
+**/*.key
+**/*.pem
+**/secrets
+.github
+docs

@@ -2,7 +2,7 @@
 
 A hiring assignment for a simulated banking application. All funds are fictional. No payment gateway or real bank is involved.
 
-**Status** — Repository initialized. Application code, setup commands and live links will follow in later milestones.
+**Status** — Foundation only. The API exposes local documentation and health. The frontend is a placeholder. Banking features and deployment are pending.
 
 ## Planned user journey
 
@@ -24,3 +24,23 @@ Only the owner can access an account's balance and history. Transfers that excee
 | Delivery | Docker Compose, GitHub Actions, Vercel, Railway |
 
 See the [project plan](docs/project-plan.md) for business rules, API boundaries, concurrency safeguards and milestones.
+
+## Run locally
+
+Use Java 21, Docker with Compose, and Node.js 24 with npm. Run the following from the repository root in PowerShell.
+
+1. If missing, copy `.env.example` to `.env`. Fill both password fields with distinct, randomly generated hex strings before the first start. Keep the file private. MySQL applies these values when initializing the volume. Editing them later does not rotate credentials in an existing volume.
+2. Run `docker compose up -d --wait`. MySQL listens on 127.0.0.1 port 3307. Use `docker compose down` to stop it while preserving the named volume.
+3. From `backend`, run `.\mvnw.cmd spring-boot:run`. The local profile loads the root environment file. On Unix use `./mvnw`.
+4. From `frontend` in a second terminal, run `npm ci` and `npm run dev`. Open [the placeholder](http://localhost:5173).
+5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). No business paths or migrations are expected yet.
+
+## Verification
+
+Run `.\mvnw.cmd clean verify` in `backend` with Docker running. The test profile uses disposable MySQL 8.4 through Testcontainers, separate from Compose. In `frontend`, run `npm ci`, `npm run lint` and `npm run build`. Pull requests to develop and main run both jobs.
+
+## Deployment preflight
+
+- Vercel project root is `frontend`. Use Node 24, `npm run build`, output `dist` and a public HTTPS `VITE_API_BASE_URL` ending in `/api/v1`. Never expose credentials in Vite variables. Confirm Hobby usage eligibility before publishing.
+- Railway API root is `backend`. Use Java 21, `SPRING_PROFILES_ACTIVE=prod`, a private MySQL 8.4 JDBC `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and exact HTTPS `CORS_ALLOWED_ORIGINS` separated by commas. Use provider-supplied `PORT` and health path `/actuator/health`. Production disables Swagger and limits the pool to three connections.
+- Keep MySQL private with a persistent volume. Check actual account credits, resource limits, database storage, cold starts and memory before deployment. No services are provisioned by this setup.
