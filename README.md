@@ -6,6 +6,8 @@ Harbor is a full-stack simulator for opening INR accounts, moving funds and reco
 
 ![Desktop dashboard showing two accounts, their combined INR balance and recent activity](docs/screenshots/dashboard.png)
 
+[Walkthrough](#try-a-transfer) · [Architecture](#architecture) · [Local setup](#run-locally) · [REST API](#rest-api) · [Tests](#verification) · [Deployment](#deployment)
+
 ## Try a transfer
 
 1. Register in a regular browser window. Create a **Savings** account with ₹1,000.00.
