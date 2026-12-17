@@ -242,8 +242,8 @@ Flyway V4 indexes each account direction by account ID, creation time and transa
 
 ## Security and transfer recovery
 
-- Each API process allows 15 login attempts and 10 registration attempts per socket peer per fixed minute, including invalid requests. A full table of 4,096 peer and endpoint combinations rejects new keys until rollover. HTTP 429 includes a Retry-After delay in seconds. Restarting the process resets counters.
-- The API ignores forwarded client addresses. A shared proxy can place users in one quota. Before public use, verify the proxy path and enforce per-client limits at a trusted edge that strips untrusted headers. Multiple instances and distributed attacks require controls beyond this local limit.
+- Each API process allows 15 login attempts and 10 registration attempts per client per fixed minute, including invalid requests. A full table of 4,096 peer and endpoint combinations rejects new keys until rollover. HTTP 429 includes a Retry-After delay in seconds. Restarting the process resets counters.
+- The API uses the socket peer by default. Set `APP_RAILWAY_EDGE=true` only on the Railway API behind its public ingress with no untrusted direct connections. This uses [Railway X-Real-IP](https://docs.railway.com/networking/public-networking/specs-and-limits) for throttling only. Missing or ambiguous addresses share one quota. Verify header replacement after changing proxies. Multiple instances and distributed attacks require controls beyond this local limit.
 - Use exact HTTPS browser origins in production. Keep request bodies, authorization headers, SQL bindings and database diagnostics out of logs. The login response contains the bearer token. Logout clears browser memory and an issued token remains valid until its 30-minute expiry.
 - If a transfer response is lost, retry the same request with the original idempotency key. Check History before starting a new transfer, especially after a reload or session expiry.
 
