@@ -19,7 +19,9 @@ management:
     probes.enabled: false
     show-details: never
     show-components: never
+logging.level.org.hibernate.orm.jdbc.error: 'OFF'
 server:
+  forward-headers-strategy: none
   port: ${PORT:8080}
 app.cors.origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 springdoc.swagger-ui.disable-swagger-default-url: true
