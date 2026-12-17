@@ -18,7 +18,10 @@ export default function SessionProvider({ children }) {
     setNotice(reason)
   }, [])
 
-  const expire = useCallback(() => logout('Your session expired. Sign in again.'), [logout])
+  const expire = useCallback(
+    () => logout('Your session expired. Sign in again. Check history before repeating a transfer.'),
+    [logout],
+  )
   useEffect(() => {
     if (!session) return
     const timer = setTimeout(expire, session.expiresIn * 1000)
@@ -31,17 +34,20 @@ export default function SessionProvider({ children }) {
     setNotice('')
   }
 
-  const api = useCallback(async (path, options) => {
-    try {
-      return await request(path, { ...options, token: session.accessToken })
-    } catch (error) {
-      if (error.status === 401 && active.current === session) expire()
-      throw error
-    }
-  }, [session, expire])
+  const api = useCallback(
+    async (path, options) => {
+      try {
+        return await request(path, { ...options, token: session.accessToken })
+      } catch (error) {
+        if (error.status === 401 && active.current === session) expire()
+        throw error
+      }
+    },
+    [session, expire],
+  )
 
   function refresh() {
-    setRevision(n => n + 1)
+    setRevision((n) => n + 1)
   }
 
   async function submitTransfer(attempt) {
@@ -61,6 +67,22 @@ export default function SessionProvider({ children }) {
     }
   }
 
-  return <Session.Provider value={{ user: session?.user, notice, signIn, logout, api,
-    refresh, revision, pending, setPending, submitTransfer }}>{children}</Session.Provider>
+  return (
+    <Session.Provider
+      value={{
+        user: session?.user,
+        notice,
+        signIn,
+        logout,
+        api,
+        refresh,
+        revision,
+        pending,
+        setPending,
+        submitTransfer,
+      }}
+    >
+      {children}
+    </Session.Provider>
+  )
 }

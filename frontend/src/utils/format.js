@@ -12,7 +12,9 @@ export function amountError(value, allowZero = false) {
 
 export function dateLabel(value, time = false) {
   return new Date(value).toLocaleString('en-IN', {
-    day: 'numeric', month: 'short', year: 'numeric',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
     ...(time && { hour: 'numeric', minute: '2-digit' }),
   })
 }

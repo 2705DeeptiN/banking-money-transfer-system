@@ -8,20 +8,29 @@ import { History, Receipt } from '../pages/History'
 import Transfer from '../pages/Transfer'
 import NotFound from '../pages/NotFound'
 
-export const router = createBrowserRouter([{
-  element: <SessionProvider><Outlet/></SessionProvider>,
-  children: [
-    { path: '/register', element: <AuthPage key="register" register/> },
-    { path: '/login', element: <AuthPage key="login"/> },
-    { element: <Protected/>, children: [
-      { index: true, element: <Dashboard/> },
-      { path: 'accounts', element: <Accounts/> },
-      { path: 'accounts/new', element: <CreateAccount/> },
-      { path: 'accounts/:id', element: <AccountDetails/> },
-      { path: 'transfer', element: <Transfer/> },
-      { path: 'history', element: <History/> },
-      { path: 'history/:reference', element: <Receipt/> },
-      { path: '*', element: <NotFound/> },
-    ] },
-  ],
-}])
+export const router = createBrowserRouter([
+  {
+    element: (
+      <SessionProvider>
+        <Outlet />
+      </SessionProvider>
+    ),
+    children: [
+      { path: '/register', element: <AuthPage key="register" register /> },
+      { path: '/login', element: <AuthPage key="login" /> },
+      {
+        element: <Protected />,
+        children: [
+          { index: true, element: <Dashboard /> },
+          { path: 'accounts', element: <Accounts /> },
+          { path: 'accounts/new', element: <CreateAccount /> },
+          { path: 'accounts/:id', element: <AccountDetails /> },
+          { path: 'transfer', element: <Transfer /> },
+          { path: 'history', element: <History /> },
+          { path: 'history/:reference', element: <Receipt /> },
+          { path: '*', element: <NotFound /> },
+        ],
+      },
+    ],
+  },
+])
