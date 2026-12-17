@@ -53,3 +53,7 @@ mysql-data/
 Thumbs.db
 Desktop.ini
 *.swp
+
+# Browser test output
+playwright-report/
+test-results/

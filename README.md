@@ -2,9 +2,9 @@
 
 A hiring assignment for a simulated banking application. All funds are fictional. No payment gateway or real bank is involved.
 
-**Status** — The API supports authentication, INR accounts, balances, atomic transfers, transaction history and receipts. Frontend screens and deployment are pending.
+**Status** — The API supports authentication, INR accounts, balances, atomic transfers, transaction history and receipts. Harbor is the responsive simulator frontend. Deployment is pending.
 
-## Planned user journey
+## User journey
 
 1. Register and sign in.
 2. Create an account with a non-negative opening balance in INR.
@@ -13,7 +13,7 @@ A hiring assignment for a simulated banking application. All funds are fictional
 
 Only the owner can access an account's balance and history. Transfers that exceed the available balance must leave both accounts unchanged.
 
-## Planned stack
+## Stack
 
 | Area | Tools |
 | --- | --- |
@@ -32,8 +32,22 @@ Use Java 21, Docker with Compose, and Node.js 24 with npm. Run the following fro
 1. If missing, copy `.env.example` to `.env`. Configure JWT_SECRET as described below. Fill both password fields with distinct, randomly generated hex strings before the first start. Keep the file private. MySQL applies these values when initializing the volume. Editing them later does not rotate credentials in an existing volume.
 2. Run `docker compose up -d --wait`. MySQL listens on 127.0.0.1 port 3307. Use `docker compose down` to stop it while preserving the named volume.
 3. From `backend`, run `.\mvnw.cmd spring-boot:run`. The local profile loads the root environment file. On Unix use `./mvnw`.
-4. From `frontend` in a second terminal, run `npm ci` and `npm run dev`. Open [the placeholder](http://localhost:5173).
+4. From `frontend` in a second terminal, run `npm ci` and `npm run dev`. Open [Harbor](http://localhost:5173).
 5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). Flyway applies V1 through V4 for users, accounts, transactions and history indexes.
+
+## Using Harbor
+
+Register a test profile or sign in. Create an INR account from the dashboard. To try a transfer, open a second account, copy its 12-digit account number, select the source, enter the recipient and amount, then review and confirm. The receipt links back to updated balances. Open History to filter by account, page through activity or view a receipt.
+
+The browser holds the access token in memory. Refreshing the tab, signing out or reaching the 30-minute session limit requires signing in again. The frontend uses the root environment file for the public `VITE_API_BASE_URL`. Never put secrets in public frontend variables.
+
+If a response is lost, use Retry transfer in the same session. Harbor reuses the original UUID and payload. The pending attempt survives navigation within the app but is cleared on reload or sign-out. After losing a session, check history before submitting another transfer.
+
+### Frontend verification
+
+Run `npm test` from `frontend` for exact INR formatting, amount validation and immutable transfer attempts. For the Chrome journey, start local Compose MySQL, run `./mvnw clean verify` in `backend` to create the executable JAR, and run `npm run test:e2e` in `frontend` after `npm ci`. Have Java 21 and Chrome available. Set `BROWSER_CHANNEL=msedge` to use installed Edge instead. Use only a local test database and the local API URL.
+
+Playwright starts the API and Vite if needed and creates synthetic users, accounts and transfers that remain in local MySQL. It discards one successful transfer response to exercise exact-key retry and checks the resulting balances and history. Browser screenshots are written to the ignored `frontend/test-results` directory.
 
 ## Authentication
 
