@@ -2,7 +2,7 @@
 
 A hiring assignment for a simulated banking application. All funds are fictional. No payment gateway or real bank is involved.
 
-**Status** — Registration, login and authenticated profile retrieval are available through the API. The frontend remains a placeholder. Account features and deployment are pending.
+**Status** — The API supports authentication, opening INR accounts and reading balances. Transfers, history, frontend screens and deployment are pending.
 
 ## Planned user journey
 
@@ -33,7 +33,7 @@ Use Java 21, Docker with Compose, and Node.js 24 with npm. Run the following fro
 2. Run `docker compose up -d --wait`. MySQL listens on 127.0.0.1 port 3307. Use `docker compose down` to stop it while preserving the named volume.
 3. From `backend`, run `.\mvnw.cmd spring-boot:run`. The local profile loads the root environment file. On Unix use `./mvnw`.
 4. From `frontend` in a second terminal, run `npm ci` and `npm run dev`. Open [the placeholder](http://localhost:5173).
-5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). Flyway applies V1 to create the users table.
+5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). Flyway applies V1 through V3 for users, accounts and transactions.
 
 ## Authentication
 
@@ -81,6 +81,53 @@ Authorization: Bearer <access-token>
 ```
 
 Returns 200 with the current profile. The signed HS256 token identifies the user by immutable ID. Missing, malformed, expired or incorrectly signed tokens and invalid issuer or audience return 401. Sign in again after expiration. Do not log or commit tokens.
+
+## INR accounts
+
+All three routes require the bearer token from login. The server obtains the owner from the signed user ID. The account number is a 12-digit string that may start with zero. Use the numeric account ID for detail requests.
+
+| Method | Endpoint | Successful response |
+| --- | --- | --- |
+| POST | `/api/v1/accounts` | 201 with the new account |
+| GET | `/api/v1/accounts` | 200 with owned accounts and their combined balance |
+| GET | `/api/v1/accounts/{accountId}` | 200 with one owned account |
+
+```http
+POST /api/v1/accounts
+Authorization: Bearer <access-token>
+Content-Type: application/json
+
+{"accountName":"Savings","initialBalance":"1250.50"}
+```
+
+Use a trimmed name of 1 to 60 characters. Supply a non-negative decimal string with up to 17 integer digits and at most two fractional digits. Invalid requests return 400. Missing or invalid credentials return 401. Accessing another user's account returns the same 404 as a missing account.
+
+Example list response after opening one account:
+
+```json
+{
+  "totalBalance": "1250.50",
+  "currency": "INR",
+  "accounts": [
+    {
+      "id": 1,
+      "accountNumber": "000123456789",
+      "accountName": "Savings",
+      "balance": "1250.50",
+      "currency": "INR",
+      "createdAt": "2026-12-17T10:00:00Z"
+    }
+  ]
+}
+```
+
+The API uses BigDecimal and MySQL DECIMAL(19,2). Positive funding creates one OPENING_BALANCE entry in the same transaction as the account. Zero funding creates no entry. Hibernate treats opening entries as immutable and the writer exposes only inserts. MySQL prevents duplicate openings. Database administrators with write access can still change records directly.
+
+The server uses SecureRandom and a unique index for account numbers. After a collision it retries in a fresh transaction, up to five attempts in total. Exhaustion returns 503.
+
+## Before public deployment
+
+- [ ] Add login rate limiting and test throttling, recovery and consistent 429 errors.
 
 ## Verification
 
