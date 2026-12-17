@@ -35,6 +35,7 @@ class FoundationTest {
         assertThat(jdbc.queryForObject("SELECT VERSION()", String.class)).startsWith("8.4.");
         assertThat(flyway.validateWithResult().validationSuccessful).isTrue();
         assertThat(flyway.info().pending()).isEmpty();
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM users", Long.class)).isNotNull();
     }
 
     @Test
