@@ -4,6 +4,7 @@ import com.banking.exception.ApiError;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -25,12 +26,13 @@ class SecurityConfig {
 
     @Bean
     SecurityFilterChain security(HttpSecurity http, CorsConfigurationSource apiCors,
-                                 ObjectMapper mapper) throws Exception {
+                                 ObjectMapper mapper,
+                                 @Value("${app.railway-edge:false}") boolean railwayEdge) throws Exception {
         AuthenticationEntryPoint unauthorized = (request, response, error) ->
                 reject(mapper, request, response, 401);
         return http
                 .cors(cors -> cors.configurationSource(apiCors))
-                .addFilterBefore(new AuthRateLimitFilter(mapper, System::nanoTime, 4096),
+                .addFilterBefore(new AuthRateLimitFilter(mapper, System::nanoTime, 4096, railwayEdge),
                         org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
