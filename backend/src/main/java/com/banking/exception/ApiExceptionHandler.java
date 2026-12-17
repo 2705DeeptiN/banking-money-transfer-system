@@ -1,6 +1,7 @@
 package com.banking.exception;
 
 import com.banking.account.service.AccountException;
+import com.banking.transfer.service.TransferException;
 import com.banking.auth.service.AuthException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import java.time.Instant;
@@ -24,6 +25,13 @@ class ApiExceptionHandler {
 
     @ExceptionHandler(AccountException.class)
     ResponseEntity<ApiError> account(AccountException error, HttpServletRequest request) {
+        int status = error.reason.status;
+        return ResponseEntity.status(status).body(ApiError.of(status, error.reason.name(),
+                error.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(TransferException.class)
+    ResponseEntity<ApiError> transfer(TransferException error, HttpServletRequest request) {
         int status = error.reason.status;
         return ResponseEntity.status(status).body(ApiError.of(status, error.reason.name(),
                 error.getMessage(), request.getRequestURI()));
