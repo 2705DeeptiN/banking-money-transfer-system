@@ -1,0 +1,41 @@
+import { test, expect } from '@playwright/test'
+import { randomUUID } from 'node:crypto'
+
+test('registration and protected routing', async ({ page }) => {
+  await page.goto('/')
+  await expect(page).toHaveURL(/login$/)
+  await page.getByRole('link', { name: 'Register' }).click()
+  await page.getByLabel('Full name').fill('Mira Shah')
+  await page.getByLabel('Email address').fill(randomUUID() + '@example.com')
+  const secret = randomUUID()
+  await page.locator('[name=password]').fill(secret)
+  await page.getByLabel('Confirm password').fill(secret)
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page).toHaveURL('http://localhost:5173/')
+  await page.reload()
+  await expect(page).toHaveURL(/login$/)
+})
+
+test('login errors, visibility and session expiration', async ({ page }) => {
+  await page.clock.install()
+  await page.goto('/login')
+  const email = randomUUID() + '@example.com'
+  const password = randomUUID()
+  await page.getByLabel('Email address').fill(email)
+  await page.locator('[name=password]').fill(password)
+  await page.getByRole('button', { name: 'Show password' }).click()
+  await expect(page.locator('[name=password]')).toHaveAttribute('type', 'text')
+  await page.getByRole('button', { name: 'Hide password' }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  await expect(page.getByRole('alert')).toContainText('Incorrect email or password')
+  await page.getByRole('link', { name: 'Register' }).click()
+  await page.getByLabel('Full name').fill('Session Test')
+  await page.getByLabel('Email address').fill(email)
+  await page.locator('[name=password]').fill(password)
+  await page.getByLabel('Confirm password').fill(password)
+  await page.getByRole('button', { name: 'Register' }).click()
+  await expect(page.getByText('No accounts yet')).toBeVisible()
+  await page.clock.fastForward(1801000)
+  await expect(page).toHaveURL(/login$/)
+  await expect(page.getByRole('alert')).toContainText('session expired')
+})
