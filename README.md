@@ -2,7 +2,7 @@
 
 A hiring assignment for a simulated banking application. All funds are fictional. No payment gateway or real bank is involved.
 
-**Status** — The API supports authentication, opening INR accounts and reading balances. Transfers, history, frontend screens and deployment are pending.
+**Status** — The API supports authentication, INR accounts, balance queries and atomic transfers. History endpoints, frontend screens and deployment are pending.
 
 ## Planned user journey
 
@@ -124,6 +124,57 @@ Example list response after opening one account:
 The API uses BigDecimal and MySQL DECIMAL(19,2). Positive funding creates one OPENING_BALANCE entry in the same transaction as the account. Zero funding creates no entry. Hibernate treats opening entries as immutable and the writer exposes only inserts. MySQL prevents duplicate openings. Database administrators with write access can still change records directly.
 
 The server uses SecureRandom and a unique index for account numbers. After a collision it retries in a fresh transaction, up to five attempts in total. Exhaustion returns 503.
+
+## Transfer INR
+
+Use an account ID you own and a different account's 12-digit number. The recipient may belong to you or another user. Generate a new UUID for each intended transfer and keep that UUID for all retries.
+
+```http
+POST /api/v1/transfers
+Authorization: Bearer <access-token>
+Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+Content-Type: application/json
+
+{
+  "sourceAccountId": 1,
+  "destinationAccountNumber": "123456789012",
+  "amount": "500.00",
+  "description": "Example transfer"
+}
+```
+
+The amount must be a positive decimal string with at most 17 integer digits and two decimal places. Description is optional and limited to 255 characters. The following example shows the 201 receipt.
+
+```json
+{
+  "referenceNumber": "77e5fe61-8a66-46af-9651-bc358f028abb",
+  "status": "SUCCESS",
+  "sourceAccountNumber": "000123456789",
+  "destinationAccountNumber": "123456789012",
+  "amount": "500.00",
+  "currency": "INR",
+  "description": "Example transfer",
+  "createdAt": "2026-12-17T13:00:00Z"
+}
+```
+
+| Status | Meaning |
+| --- | --- |
+| 201 | Committed transfer or replay of the same receipt |
+| 400 | Invalid input or missing or malformed UUID |
+| 401 | Authentication required |
+| 404 | Source missing or inaccessible, or recipient missing |
+| 409 | Key already committed with different details |
+| 422 | Same account, insufficient funds or destination overflow |
+| 503 | Lock failure. Retry with the same key and body |
+
+### Atomicity and retries
+
+The transaction uses READ COMMITTED and two primary-key pessimistic write locks in ascending account ID order. Initial lookups use scalar values to avoid caching stale balances. After acquiring both locks, the service checks the key again before evaluating balances. JPA updates and the JDBC ledger insert share the database transaction.
+
+The unique index on initiating user and key arbitrates concurrent requests, including requests with disjoint account pairs. On duplicate insertion the failed transaction rolls back before a fresh transaction reads the winning receipt. Amounts are compared at two decimal places. Source ID, recipient number and description must match. Missing and null descriptions are equivalent. Failed transfers leave no committed key or balance change.
+
+Run `./mvnw clean verify` from `backend` with Docker available. The MySQL tests coordinate parallel workers, force a unique-key collision after both pairs have flushed, inject a failure after insertion and hold an actual row lock to verify retry behavior.
 
 ## Before public deployment
 
