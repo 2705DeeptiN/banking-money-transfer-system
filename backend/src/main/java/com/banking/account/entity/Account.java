@@ -45,6 +45,20 @@ public class Account {
         this.balance = balance.setScale(2);
     }
 
+    public void debit(BigDecimal amount) {
+        if (amount.signum() <= 0 || amount.compareTo(balance) > 0) {
+            throw new IllegalArgumentException("Invalid debit");
+        }
+        balance = balance.subtract(amount.setScale(2));
+    }
+
+    public void credit(BigDecimal amount) {
+        if (amount.signum() <= 0) {
+            throw new IllegalArgumentException("Invalid credit");
+        }
+        balance = balance.add(amount.setScale(2));
+    }
+
     public Long getId() { return id; }
     public long getUserId() { return userId; }
     public String getAccountNumber() { return accountNumber; }
