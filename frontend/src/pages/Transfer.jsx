@@ -77,7 +77,7 @@ function Form({ accounts }) {
         </dl>
         <Alert>
           {pending.uncertain
-            ? 'Transfer not confirmed. Retry this same request to check the result safely. Do not start a second transfer.'
+            ? 'Transfer not confirmed. Retry here with the same details. Check History before submitting a new transfer.'
             : pending.message}
         </Alert>
         <div className="actions">
