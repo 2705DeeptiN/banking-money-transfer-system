@@ -1,6 +1,7 @@
 package com.banking.exception;
 
 import com.banking.account.service.AccountException;
+import com.banking.transaction.service.TransactionNotFoundException;
 import com.banking.transfer.service.TransferException;
 import com.banking.auth.service.AuthException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -15,6 +16,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.ErrorResponse;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -30,6 +32,12 @@ class ApiExceptionHandler {
                 error.getMessage(), request.getRequestURI()));
     }
 
+    @ExceptionHandler(TransactionNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    ApiError missingTransaction(TransactionNotFoundException error, HttpServletRequest request) {
+        return ApiError.of(404, "TRANSACTION_NOT_FOUND", error.getMessage(), request.getRequestURI());
+    }
+
     @ExceptionHandler(TransferException.class)
     ResponseEntity<ApiError> transfer(TransferException error, HttpServletRequest request) {
         int status = error.reason.status;
@@ -42,6 +50,12 @@ class ApiExceptionHandler {
         int status = error.reason.status;
         return ResponseEntity.status(status).body(ApiError.of(status, error.reason.name(),
                 error.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    ApiError parameter(MethodArgumentTypeMismatchException error, HttpServletRequest request) {
+        return ApiError.of(400, "VALIDATION_ERROR", "Invalid request parameter.", request.getRequestURI());
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
