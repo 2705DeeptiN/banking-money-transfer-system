@@ -116,15 +116,18 @@ class HistoryApiTest extends TransferFixture {
     @Test
     void defaultPageAndPartialFinalPageHaveStableCounts() throws Exception {
         for (int i = 1; i <= 11; i++) {
-            transfers.transfer(owner, UUID.randomUUID(), request(source, destination, Integer.toString(i)));
+            var receipt = transfers.transfer(owner, UUID.randomUUID(), request(source, destination, Integer.toString(i)));
+            // Pin timestamps independently of Docker clock adjustments. The newest row has the lowest ID.
+            jdbc.update("UPDATE transactions SET created_at = ? WHERE reference_number = ?",
+                    java.time.LocalDateTime.of(2026, 1, 1, 0, 0).minusSeconds(i), receipt.referenceNumber());
         }
         for (String route : List.of(ALL, path(destination))) {
             read(other, route).andExpect(status().isOk()).andExpect(jsonPath("$.page").value(0))
                     .andExpect(jsonPath("$.size").value(10)).andExpect(jsonPath("$.content.length()").value(10))
                     .andExpect(jsonPath("$.totalElements").value(11)).andExpect(jsonPath("$.totalPages").value(2))
-                    .andExpect(jsonPath("$.content[0].amount").value("11.00"));
+                    .andExpect(jsonPath("$.content[0].amount").value("1.00"));
             read(other, route + "?page=1").andExpect(jsonPath("$.content.length()").value(1))
-                    .andExpect(jsonPath("$.content[0].amount").value("1.00"))
+                    .andExpect(jsonPath("$.content[0].amount").value("11.00"))
                     .andExpect(jsonPath("$.totalElements").value(11));
             read(other, route + "?page=2").andExpect(jsonPath("$.content").isEmpty())
                     .andExpect(jsonPath("$.totalElements").value(11));

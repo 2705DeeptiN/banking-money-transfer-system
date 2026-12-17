@@ -30,6 +30,8 @@ class SecurityConfig {
                 reject(mapper, request, response, 401);
         return http
                 .cors(cors -> cors.configurationSource(apiCors))
+                .addFilterBefore(new AuthRateLimitFilter(mapper, System::nanoTime, 4096),
+                        org.springframework.security.web.access.intercept.AuthorizationFilter.class)
                 .csrf(csrf -> csrf.ignoringRequestMatchers("/api/**"))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth

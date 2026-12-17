@@ -240,9 +240,12 @@ Opening balances have a null source account number. Zero funding and failed tran
 
 Flyway V4 indexes each account direction by account ID, creation time and transaction ID. Read-only queries deduplicate visible IDs before pagination, join the account numbers for the page and skip a separate count when the page already determines the total.
 
-## Before public deployment
+## Security and transfer recovery
 
-- [ ] Add login rate limiting and test throttling, recovery and consistent 429 errors.
+- Each API process allows 15 login attempts and 10 registration attempts per socket peer per fixed minute, including invalid requests. A full table of 4,096 peer and endpoint combinations rejects new keys until rollover. HTTP 429 includes a Retry-After delay in seconds. Restarting the process resets counters.
+- The API ignores forwarded client addresses. A shared proxy can place users in one quota. Before public use, verify the proxy path and enforce per-client limits at a trusted edge that strips untrusted headers. Multiple instances and distributed attacks require controls beyond this local limit.
+- Use exact HTTPS browser origins in production. Keep request bodies, authorization headers, SQL bindings and database diagnostics out of logs. The login response contains the bearer token. Logout clears browser memory and an issued token remains valid until its 30-minute expiry.
+- If a transfer response is lost, retry the same request with the original idempotency key. Check History before starting a new transfer, especially after a reload or session expiry.
 
 ## Verification
 
@@ -250,6 +253,6 @@ Run `.\mvnw.cmd clean verify` in `backend` with Docker running. The test profile
 
 ## Deployment preflight
 
-- Vercel project root is `frontend`. Use Node 24, `npm run build`, output `dist` and a public HTTPS `VITE_API_BASE_URL` ending in `/api/v1`. Never expose credentials in Vite variables. Confirm Hobby usage eligibility before publishing.
+- Vercel project root is `frontend`. Use Node 24, `npm run build`, output `dist` and a public HTTPS `VITE_API_BASE_URL` ending in `/api/v1`. Never expose credentials in Vite variables. The SPA rewrite in `frontend/vercel.json` routes deep links to the app. Restrict CSP connect-src to the final API origin once known and verify assets, deep links and headers on the host. Confirm Hobby usage eligibility before publishing.
 - Railway API root is `backend`. Use Java 21, `SPRING_PROFILES_ACTIVE=prod`, a private MySQL 8.4 JDBC `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` and exact HTTPS `CORS_ALLOWED_ORIGINS` separated by commas. Use provider-supplied `PORT` and health path `/actuator/health`. Production disables Swagger and limits the pool to three connections.
-- Keep MySQL private with a persistent volume. Check actual account credits, resource limits, database storage, cold starts and memory before deployment. No services are provisioned by this setup.
+- Keep MySQL private with a persistent volume. Check actual account credits, resource limits, database storage, cold starts and memory before deployment. Local smoke settings for a small instance were `-Xmx192m -XX:ActiveProcessorCount=1 -XX:+UseSerialGC` for Java and `--performance-schema=OFF --innodb-buffer-pool-size=32M --max-connections=15 --innodb-redo-log-capacity=32M` for MySQL. Recheck under load and monitor disk growth. Disabling performance schema reduces diagnostics. No services are provisioned by this setup.

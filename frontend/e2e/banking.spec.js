@@ -73,6 +73,7 @@ test('real INR transfer, dropped response and recovery', async ({ page, context 
   })
   await button('Confirm transfer').dblclick()
   await expect(button('Retry transfer')).toBeVisible()
+  await expect(page.getByText(/Check History before submitting a new transfer/)).toBeVisible()
   await button('Retry transfer').click()
   await expect(page.getByText('Transfer successful')).toBeVisible()
   expect(attempts).toHaveLength(2)

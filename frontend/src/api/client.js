@@ -1,6 +1,7 @@
 import { apiBaseUrl } from './config.js'
 
 const messages = {
+  TOO_MANY_REQUESTS: 'Too many attempts. Wait a minute and try again.',
   INVALID_CREDENTIALS: 'Incorrect email or password.',
   RECIPIENT_NOT_FOUND: 'No account matches that recipient number.',
   ACCOUNT_NOT_FOUND: 'This account is unavailable.',
