@@ -4,13 +4,15 @@ import { randomUUID } from 'node:crypto'
 test('real INR transfer, dropped response and recovery', async ({ page, context }, info) => {
   const email = randomUUID() + '@example.com'
   const password = randomUUID()
-  const button = name => page.getByRole('button', { name, exact: true })
-  const link = name => page.getByRole('link', { name, exact: true })
-  const field = name => page.getByLabel(name, { exact: true })
-  const nav = name => page.getByRole('navigation').getByText(name, { exact: true }).click()
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const link = (name) => page.getByRole('link', { name, exact: true })
+  const field = (name) => page.getByLabel(name, { exact: true })
+  const nav = (name) => page.getByRole('navigation').getByText(name, { exact: true }).click()
   async function capture(name) {
-    await page.evaluate(() => document.fonts.ready)
-    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
+    await page.evaluate(() => globalThis.document.fonts.ready)
+    await expect
+      .poll(() => page.evaluate(() => globalThis.document.documentElement.scrollWidth <= globalThis.innerWidth))
+      .toBeTruthy()
     await page.screenshot({ path: info.outputPath(name + '.png'), animations: 'disabled' })
   }
   await context.grantPermissions(['clipboard-write', 'clipboard-read'])
@@ -37,9 +39,13 @@ test('real INR transfer, dropped response and recovery', async ({ page, context 
     await field('Initial balance (₹)').fill(balance)
     await button('Create account').click()
     await expect(page.getByText('Account created successfully.')).toBeVisible()
+    if (name === 'Everyday savings') {
+      await expect(page.getByText('Opening balance')).toBeVisible()
+      await capture('account')
+    }
     await page.getByRole('button', { name: /Copy account number/ }).click()
     await expect(page.getByText('Copied', { exact: true })).toBeVisible()
-    const number = await page.evaluate(() => navigator.clipboard.readText())
+    const number = await page.evaluate(() => globalThis.navigator.clipboard.readText())
     expect(number).toMatch(/^[0-9]{12}$/)
     await nav('Dashboard')
     await expect(link(name)).toBeVisible()
@@ -55,7 +61,7 @@ test('real INR transfer, dropped response and recovery', async ({ page, context 
   await expect(button('Confirm transfer')).toBeVisible()
   await capture('review')
   const attempts = []
-  await page.route('**/api/v1/transfers', async route => {
+  await page.route('**/api/v1/transfers', async (route) => {
     const request = route.request()
     attempts.push([request.headers()['idempotency-key'], request.postData()])
     if (attempts.length === 1) {
@@ -81,6 +87,9 @@ test('real INR transfer, dropped response and recovery', async ({ page, context 
   await capture('dashboard')
   await page.setViewportSize({ width: 390, height: 844 })
   await capture('mobile')
+  await page.setViewportSize({ width: 320, height: 700 })
+  await capture('small')
+  await page.setViewportSize({ width: 390, height: 844 })
   await nav('History')
   await expect(page.getByText('Holiday savings')).toBeVisible()
   await page.getByLabel('Filter by account').selectOption({ index: 2 })
@@ -92,10 +101,12 @@ test('real INR transfer, dropped response and recovery', async ({ page, context 
   await nav('Transfer')
   await field('Recipient account number').fill(recipient)
   await field('Amount (₹)').fill('65000.01')
+  await page.locator('[name=description]').focus()
   await capture('mobile-transfer')
   await button('Review transfer').click()
   await button('Confirm transfer').click()
   await expect(page.getByRole('alert')).toContainText('Insufficient funds')
+  await capture('insufficient')
   await button('Edit details').click()
   await nav('Dashboard')
   await expect(page.getByText('₹65,000.00', { exact: true })).toBeVisible()

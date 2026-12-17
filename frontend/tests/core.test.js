@@ -10,7 +10,8 @@ test('money remains exact beyond safe integers and uses INR grouping', () => {
 
 test('opening balances permit zero, transfers require positive decimal strings', () => {
   assert.equal(amountError('0.00', true), '')
-  for (const value of ['0', '0.00', '-1', '1.000', '1e3', '123456789012345678']) assert.ok(amountError(value))
+  for (const value of ['0', '0.00', '-1', '1.000', '1e3', '123456789012345678'])
+    assert.ok(amountError(value))
   assert.equal(amountError('0.01'), '')
 })
 
