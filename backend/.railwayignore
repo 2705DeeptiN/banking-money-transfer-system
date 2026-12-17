@@ -1,0 +1,7 @@
+target/
+*.log
+.env*
+*.pem
+*.key
+src/test/
+.railway/
