@@ -1,0 +1,55 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+.envrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.crt
+secrets/
+application-secrets.*
+application-*.local.*
+settings-security.xml
+
+# Java and Maven
+target/
+*.class
+*.jar
+!.mvn/wrapper/maven-wrapper.jar
+*.war
+*.hprof
+hs_err_pid*
+
+# JavaScript
+node_modules/
+dist/
+build/
+coverage/
+.vite/
+.eslintcache
+*.tsbuildinfo
+
+# Runtime data and deployment tools
+*.log
+logs/
+mysql-data/
+*.sql.gz
+*.dump
+.vercel/
+.railway/
+
+# Local tooling
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.swp
