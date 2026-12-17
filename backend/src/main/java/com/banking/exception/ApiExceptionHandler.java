@@ -1,15 +1,17 @@
 package com.banking.exception;
 
+import com.banking.auth.service.AuthException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import java.time.Instant;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -19,15 +21,25 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 class ApiExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(ApiExceptionHandler.class);
 
-    record ApiError(Instant timestamp, int status, String code, String message,
-                    String path, Map<String, String> fieldErrors) {}
+    @ExceptionHandler(AuthException.class)
+    ResponseEntity<ApiError> auth(AuthException error, HttpServletRequest request) {
+        int status = error.reason.status;
+        return ResponseEntity.status(status).body(ApiError.of(status, error.reason.name(),
+                error.getMessage(), request.getRequestURI()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    ApiError unreadable(HttpMessageNotReadableException error, HttpServletRequest request) {
+        return ApiError.of(400, "VALIDATION_ERROR", "Invalid JSON request.", request.getRequestURI());
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     ApiError validation(MethodArgumentNotValidException error, HttpServletRequest request) {
         var fields = new LinkedHashMap<String, String>();
         error.getBindingResult().getFieldErrors().forEach(field ->
-                fields.putIfAbsent(field.getField(), field.getDefaultMessage()));
+                fields.putIfAbsent(field.getField().equals("passwordLengthValid") ? "password" : field.getField(), field.getDefaultMessage()));
         return new ApiError(Instant.now(), 400, "VALIDATION_ERROR", "Request validation failed.",
                 request.getRequestURI(), fields);
     }
@@ -37,7 +49,7 @@ class ApiExceptionHandler {
         int status = error instanceof ErrorResponse response ? response.getStatusCode().value() : 500;
         boolean serverError = status >= 500;
         if (serverError) {
-            log.error("Request failed", error);
+            log.error("Request failed with {}", error.getClass().getSimpleName());
         }
         return ResponseEntity.status(status).body(new ApiError(Instant.now(), status,
                 serverError ? "INTERNAL_ERROR" : "REQUEST_ERROR",

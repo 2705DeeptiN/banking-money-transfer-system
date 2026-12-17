@@ -23,3 +23,7 @@ server:
   port: ${PORT:8080}
 app.cors.origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
 springdoc.swagger-ui.disable-swagger-default-url: true
+app.jwt:
+  secret: ${JWT_SECRET}
+  issuer: ${JWT_ISSUER:banking-api}
+  audience: ${JWT_AUDIENCE:banking-web}
