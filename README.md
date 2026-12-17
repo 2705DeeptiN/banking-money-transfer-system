@@ -2,7 +2,7 @@
 
 A hiring assignment for a simulated banking application. All funds are fictional. No payment gateway or real bank is involved.
 
-**Status** — The API supports authentication, INR accounts, balance queries and atomic transfers. History endpoints, frontend screens and deployment are pending.
+**Status** — The API supports authentication, INR accounts, balances, atomic transfers, transaction history and receipts. Frontend screens and deployment are pending.
 
 ## Planned user journey
 
@@ -33,7 +33,7 @@ Use Java 21, Docker with Compose, and Node.js 24 with npm. Run the following fro
 2. Run `docker compose up -d --wait`. MySQL listens on 127.0.0.1 port 3307. Use `docker compose down` to stop it while preserving the named volume.
 3. From `backend`, run `.\mvnw.cmd spring-boot:run`. The local profile loads the root environment file. On Unix use `./mvnw`.
 4. From `frontend` in a second terminal, run `npm ci` and `npm run dev`. Open [the placeholder](http://localhost:5173).
-5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). Flyway applies V1 through V3 for users, accounts and transactions.
+5. Check [health](http://localhost:8080/actuator/health), [Swagger UI](http://localhost:8080/swagger-ui/index.html) and [OpenAPI](http://localhost:8080/v3/api-docs). Flyway applies V1 through V4 for users, accounts, transactions and history indexes.
 
 ## Authentication
 
@@ -175,6 +175,56 @@ The transaction uses READ COMMITTED and two primary-key pessimistic write locks 
 The unique index on initiating user and key arbitrates concurrent requests, including requests with disjoint account pairs. On duplicate insertion the failed transaction rolls back before a fresh transaction reads the winning receipt. Amounts are compared at two decimal places. Source ID, recipient number and description must match. Missing and null descriptions are equivalent. Failed transfers leave no committed key or balance change.
 
 Run `./mvnw clean verify` from `backend` with Docker available. The MySQL tests coordinate parallel workers, force a unique-key collision after both pairs have flushed, inject a failure after insertion and hold an actual row lock to verify retry behavior.
+
+## Transaction history and receipts
+
+Send the login token in the Authorization header for each request. Use your numeric account ID for the account route and the UUID returned by a transfer or history item for the receipt route.
+
+```http
+GET /api/v1/accounts/1/transactions?page=0&size=10
+Authorization: Bearer <access-token>
+
+GET /api/v1/transactions?page=0&size=10
+Authorization: Bearer <access-token>
+
+GET /api/v1/transactions/77e5fe61-8a66-46af-9651-bc358f028abb
+Authorization: Bearer <access-token>
+```
+
+Both lists start at page 0 and default to 10 records. The allowed size is 1 through 100. Results use descending UTC creation time, then descending transaction ID for ties. Empty pages return an empty content array. Invalid pagination returns 400. The receipt returns one item in the same format as combined activity.
+
+| Event | Account history | Combined activity and receipt |
+| --- | --- | --- |
+| Positive opening balance | CREDIT | CREDIT |
+| Payment to another user | DEBIT | DEBIT |
+| Payment from another user | CREDIT | CREDIT |
+| Transfer between your accounts | DEBIT at source, CREDIT at destination | INTERNAL once |
+
+For example, a recipient with one incoming transfer sees this combined activity.
+
+```json
+{
+  "content": [{
+    "referenceNumber": "77e5fe61-8a66-46af-9651-bc358f028abb",
+    "type": "TRANSFER",
+    "direction": "CREDIT",
+    "amount": "500.00",
+    "currency": "INR",
+    "sourceAccountNumber": "000123456789",
+    "destinationAccountNumber": "123456789012",
+    "description": "Example transfer",
+    "createdAt": "2026-12-17T13:00:00Z"
+  }],
+  "page": 0,
+  "size": 10,
+  "totalElements": 1,
+  "totalPages": 1
+}
+```
+
+Opening balances have a null source account number. Zero funding and failed transfers add no entries. Both participants can retrieve a shared transfer. Missing and inaccessible accounts or receipts return 404. Responses omit balances, private profile data and idempotency keys.
+
+Flyway V4 indexes each account direction by account ID, creation time and transaction ID. Read-only queries deduplicate visible IDs before pagination, join the account numbers for the page and skip a separate count when the page already determines the total.
 
 ## Before public deployment
 
